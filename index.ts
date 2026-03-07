@@ -49,3 +49,27 @@ async function updateSlackStatus(statusText: string): Promise<void> {
     }
   );
 }
+
+async function runCycle(): Promise<void> {
+  try {
+    console.log('(1/3) capturing screen');
+    const img = await captureScreen();
+
+    console.log('(2/3) describing screen');
+    const desc = await describeScreen(img);
+
+    console.log(`(3/3) updating slack status: "${desc}"`);
+    await updateSlackStatus(desc);
+  } catch (err) {
+    console.error('cycle failed:', err);
+  }
+}
+
+// Runs a cycle immediately then waits INTERVAL_MS before running the next one.
+// Uses recursive setTimeout instead of setInterval so cycles never overlap
+async function loop(): Promise<void> {
+  await runCycle();
+  setTimeout(loop, INTERVAL_MS);
+}
+
+loop();
