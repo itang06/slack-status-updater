@@ -1,5 +1,3 @@
-// screenshot-desktop ships no TypeScript types, so we declare the module manually
-// to silence the "could not find declaration file" error
 declare module 'screenshot-desktop';
 
 import dotenv from 'dotenv';
@@ -15,9 +13,19 @@ const MODEL = 'llava';
 const PROMPT =
   'Describe what the user is currently doing on their screen in 5 words or less. Be specific and concise. Examples: "Writing code in VS Code", "Browsing YouTube", "Reading documentation". Just give the description, nothing else.';
 
+// Captures the screen and returns a base64 encoded PNG
 async function captureScreen(): Promise<string> {
-  // screenshot() returns a Buffer containing a PNG of the full screen
   const img: Buffer = await screenshot();
-  // Ollama expects images as base64-encoded strings
   return img.toString('base64');
+}
+
+// Sends a screenshot to the local ollama vision model and returns a short description
+async function describeScreen(imageBase64: string): Promise<string> {
+  const response = await axios.post(OLLAMA_URL, {
+    model: MODEL,
+    prompt: PROMPT,
+    images: [imageBase64],
+    stream: false,
+  });
+  return (response.data.response as string).trim();
 }
