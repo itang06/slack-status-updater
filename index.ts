@@ -29,3 +29,23 @@ async function describeScreen(imageBase64: string): Promise<string> {
   });
   return (response.data.response as string).trim();
 }
+
+// Update user's Slack status with the given text
+async function updateSlackStatus(statusText: string): Promise<void> {
+  await axios.post(
+    SLACK_URL,
+    {
+      profile: {
+        status_text: statusText,
+        status_emoji: ':eyes:',
+        status_expiration: 0,
+      },
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${process.env['SLACK_TOKEN']}`,
+        'Content-Type': 'application/json',
+      },
+    }
+  );
+}
