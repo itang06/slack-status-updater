@@ -1,5 +1,3 @@
-declare module 'screenshot-desktop';
-
 import dotenv from 'dotenv';
 import screenshot from 'screenshot-desktop';
 import axios from 'axios';
