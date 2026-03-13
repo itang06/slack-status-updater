@@ -1,13 +1,18 @@
 import dotenv from 'dotenv';
 import screenshot from 'screenshot-desktop';
 import axios from 'axios';
-
+import { Command } from 'commander';
+const program = new Command();
+program
+  .option('--interval <number>', 'Interval between cycles in seconds', '10')
+  .option('--model <string>', 'model to use', 'llava')
+  .parse(process.argv);
 dotenv.config();
 
 const OLLAMA_URL = 'http://localhost:11434/api/generate';
 const SLACK_URL = 'https://slack.com/api/users.profile.set';
-const INTERVAL_MS = 10_000;
-const MODEL = 'llava';
+const INTERVAL_MS = parseInt(program.opts().interval) * 1000;
+const MODEL = program.opts().model;
 const PROMPT =
   'Describe what the user is currently doing on their screen in 5 words or less. Be specific and concise. Examples: "Writing code in VS Code", "Browsing YouTube", "Reading documentation". Just give the description, nothing else.';
 
@@ -67,6 +72,7 @@ async function runCycle(): Promise<void> {
 // Uses recursive setTimeout instead of setInterval so cycles never overlap
 async function loop(): Promise<void> {
   await runCycle();
+  console.log(`waiting ${INTERVAL_MS / 1000} seconds until next cycle\n`);
   setTimeout(loop, INTERVAL_MS);
 }
 
