@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import screenshot from 'screenshot-desktop';
 import axios from 'axios';
 import { Command } from 'commander';
+import * as fs from 'fs';
 const program = new Command();
 program
   .option('--interval <number>', 'Interval between cycles in seconds', '10')
@@ -15,6 +16,12 @@ const INTERVAL_MS = parseInt(program.opts().interval) * 1000;
 const MODEL = program.opts().model;
 const PROMPT =
   'Describe what the user is currently doing on their screen in 5 words or less. Be specific and concise. Examples: "Writing code in VS Code", "Browsing YouTube", "Reading documentation". Just give the description, nothing else.';
+
+interface LogEntry {
+    timestamp: Date
+    description: string | null
+    success: boolean
+}
 
 // Captures the screen and returns a base64 encoded PNG
 async function captureScreen(): Promise<string> {
@@ -54,6 +61,12 @@ async function updateSlackStatus(statusText: string): Promise<void> {
 }
 
 async function runCycle(): Promise<void> {
+  const entry: LogEntry = {
+    timestamp: new Date(),
+    description: null,
+    success: false
+  }
+
   try {
     console.log('(1/3) capturing screen');
     const img = await captureScreen();
@@ -62,10 +75,17 @@ async function runCycle(): Promise<void> {
     const desc = await describeScreen(img);
 
     console.log(`(3/3) updating slack status: "${desc}"`);
+    entry.description = desc;
+
     await updateSlackStatus(desc);
+    entry.success = true
+    
   } catch (err) {
     console.error('cycle failed:', err);
   }
+  const line = JSON.stringify(entry);
+  fs.appendFileSync('log.jsonl', line + '\n');
+  console.log(`logged cycle with status: ${entry.success}`)
 }
 
 // Runs a cycle immediately then waits INTERVAL_MS before running the next one.
